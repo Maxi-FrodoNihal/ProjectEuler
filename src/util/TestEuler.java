@@ -7,6 +7,7 @@ import problems.calendar.y25.d01.Door25_01_Level_2;
 import problems.calendar.y25.d02.Door25_02_Level_1;
 import problems.calendar.y26.d01.Door26_01_Level_1;
 import problems.calendar.y26.d01.Door26_01_Level_2;
+import problems.calendar.y26.d02.Door26_02_Level_1;
 import problems.p001TOp010.p001.Problem1;
 
 import java.util.ArrayList;
@@ -21,7 +22,7 @@ public class TestEuler {
 
         final Runtime rt = Runtime.getRuntime();
 
-        final IProblem problem = new Door26_01_Level_2();
+        final IProblem problem = new Door26_02_Level_1();
 
         final int iterations = problem.getIterations();
         final String averageString = iterations > 1 ? "Average " : "";

@@ -4,6 +4,8 @@ import util.IProblem
 
 class Door26_01_Level_1 : IProblem {
 
+    override fun getSolution()="609261609"
+
     override fun solve(): String {
         return this.readLocalFile("input.txt")
             .lines()
