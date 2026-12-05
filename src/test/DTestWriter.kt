@@ -5,12 +5,35 @@ import util.DLoader
 import util.IProblem
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
+import java.io.IOException
 import java.util.*
 
 
 fun main() {
    DTestWriter().generateTestFile()
    println("Ist im Clipboard. :)")
+}
+
+private enum class ClipboardPlatform {
+   WINDOWS,
+   LINUX_X11,
+   LINUX_WAYLAND,
+   OTHER;
+
+   companion object {
+      fun detect(): ClipboardPlatform {
+         val osName = System.getProperty("os.name").lowercase(Locale.ROOT)
+         if (osName.startsWith("windows")) return WINDOWS
+         if (osName != "linux") return OTHER
+
+         val sessionType = System.getenv("XDG_SESSION_TYPE")
+         return when {
+            sessionType == "wayland" || !System.getenv("WAYLAND_DISPLAY").isNullOrBlank() -> LINUX_WAYLAND
+            sessionType == "x11" || !System.getenv("DISPLAY").isNullOrBlank() -> LINUX_X11
+            else -> OTHER
+         }
+      }
+   }
 }
 
 class DTestWriter {
@@ -26,7 +49,37 @@ class DTestWriter {
       strBu = doMiddle(strBu, allProblems)
       strBu = doEnd(strBu)
 
-      val selection = StringSelection(strBu.toString())
+      copyToClipboard(strBu.toString())
+   }
+
+   private fun copyToClipboard(text: String) {
+      when (ClipboardPlatform.detect()) {
+         ClipboardPlatform.LINUX_WAYLAND -> copyToWaylandClipboard(text)
+         ClipboardPlatform.WINDOWS, ClipboardPlatform.LINUX_X11, ClipboardPlatform.OTHER ->
+            copyToAwtClipboard(text)
+      }
+   }
+
+   private fun copyToWaylandClipboard(text: String) {
+      val process = try {
+         ProcessBuilder("wl-copy", "--type", "text/plain;charset=utf-8")
+            // The clipboard helper can outlive Java. Keep the IDE's console pipes out of it.
+            .redirectError(ProcessBuilder.Redirect.DISCARD)
+            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+            .start()
+      } catch (e: IOException) {
+         throw IllegalStateException(
+            "wl-copy konnte nicht gestartet werden. Prüfe, ob wl-clipboard installiert und im PATH ist.", e
+         )
+      }
+
+      process.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(text) }
+      val exitCode = process.waitFor()
+      check(exitCode == 0) { "wl-copy ist mit Exitcode $exitCode fehlgeschlagen." }
+   }
+
+   private fun copyToAwtClipboard(text: String) {
+      val selection = StringSelection(text)
       val clipboard = Toolkit.getDefaultToolkit().systemClipboard
       clipboard.setContents(selection, selection)
    }
